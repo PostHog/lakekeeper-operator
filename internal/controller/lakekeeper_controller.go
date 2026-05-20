@@ -968,18 +968,40 @@ func (r *LakekeeperReconciler) buildServerEnvVars(lk *lakekeeperv1alpha1.Lakekee
 				Name:  "LAKEKEEPER__STORAGE_CREDENTIAL_BACKEND__AWS__ENABLED",
 				Value: strconv.FormatBool(*creds.EnableAWS),
 			})
+			// Flat config keys for released Lakekeeper (v0.12.x). The nested
+			// STORAGE_CREDENTIAL_BACKEND__AWS__* keys are only honored by newer
+			// (unreleased) Lakekeeper; v0.12.x reads these flat equivalents.
+			// Emit both so the operator works across catalog versions —
+			// without these, system-identity credential vending stays disabled
+			// on v0.12.x ("System identity credentials are disabled").
+			envVars = append(envVars, corev1.EnvVar{
+				Name:  "LAKEKEEPER__ENABLE_AWS_SYSTEM_CREDENTIALS",
+				Value: strconv.FormatBool(*creds.EnableAWS),
+			})
 			if creds.AWS != nil {
 				if creds.AWS.AssumeRoleRequireExternalID != nil {
-					envVars = append(envVars, corev1.EnvVar{
-						Name:  "LAKEKEEPER__STORAGE_CREDENTIAL_BACKEND__AWS__ASSUME_ROLE_REQUIRE_EXTERNAL_ID",
-						Value: strconv.FormatBool(*creds.AWS.AssumeRoleRequireExternalID),
-					})
+					envVars = append(envVars,
+						corev1.EnvVar{
+							Name:  "LAKEKEEPER__STORAGE_CREDENTIAL_BACKEND__AWS__ASSUME_ROLE_REQUIRE_EXTERNAL_ID",
+							Value: strconv.FormatBool(*creds.AWS.AssumeRoleRequireExternalID),
+						},
+						corev1.EnvVar{
+							Name:  "LAKEKEEPER__S3_REQUIRE_EXTERNAL_ID_FOR_SYSTEM_CREDENTIALS",
+							Value: strconv.FormatBool(*creds.AWS.AssumeRoleRequireExternalID),
+						},
+					)
 				}
 				if creds.AWS.AllowDirectSystemCredentials != nil {
-					envVars = append(envVars, corev1.EnvVar{
-						Name:  "LAKEKEEPER__STORAGE_CREDENTIAL_BACKEND__AWS__ALLOW_DIRECT_SYSTEM_CREDENTIALS",
-						Value: strconv.FormatBool(*creds.AWS.AllowDirectSystemCredentials),
-					})
+					envVars = append(envVars,
+						corev1.EnvVar{
+							Name:  "LAKEKEEPER__STORAGE_CREDENTIAL_BACKEND__AWS__ALLOW_DIRECT_SYSTEM_CREDENTIALS",
+							Value: strconv.FormatBool(*creds.AWS.AllowDirectSystemCredentials),
+						},
+						corev1.EnvVar{
+							Name:  "LAKEKEEPER__S3_ENABLE_DIRECT_SYSTEM_CREDENTIALS",
+							Value: strconv.FormatBool(*creds.AWS.AllowDirectSystemCredentials),
+						},
+					)
 				}
 			}
 		}
