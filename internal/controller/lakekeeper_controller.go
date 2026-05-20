@@ -458,6 +458,9 @@ func (r *LakekeeperReconciler) reconcileDeployment(ctx context.Context, lk *lake
 					Labels: labels,
 				},
 				Spec: corev1.PodSpec{
+					// Empty falls back to the namespace "default" SA (standard
+					// Kubernetes behavior), so this is safe to set unconditionally.
+					ServiceAccountName: lk.Spec.ServiceAccountName,
 					Containers: []corev1.Container{
 						{
 							Name:  "lakekeeper",
@@ -1700,7 +1703,11 @@ func (r *LakekeeperReconciler) createMigrationJob(ctx context.Context, lk *lakek
 					Labels: labels,
 				},
 				Spec: corev1.PodSpec{
-					RestartPolicy: corev1.RestartPolicyOnFailure,
+					// Mirror the Deployment's SA so the migration Job runs under
+					// the same identity (e.g. for object-store access during
+					// schema setup). Empty falls back to the namespace default.
+					ServiceAccountName: lk.Spec.ServiceAccountName,
+					RestartPolicy:      corev1.RestartPolicyOnFailure,
 					Containers: []corev1.Container{
 						{
 							Name:         "migrate",

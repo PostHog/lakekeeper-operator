@@ -79,6 +79,16 @@ type LakekeeperSpec struct {
 	// +optional
 	Resources *corev1.ResourceRequirements `json:"resources,omitempty"`
 
+	// ServiceAccountName sets the Kubernetes ServiceAccount that the
+	// Lakekeeper pods and the database migration Job run under. When empty,
+	// the namespace's "default" ServiceAccount is used. Set this to bind the
+	// workload to a specific identity — e.g. an EKS Pod Identity / IRSA role
+	// granting access to the warehouse object store — so a single shared
+	// namespace can host per-tenant Lakekeepers with isolated cloud identities.
+	// +optional
+	// +kubebuilder:validation:MinLength=1
+	ServiceAccountName string `json:"serviceAccountName,omitempty"`
+
 	// Database configures the database backend for Lakekeeper.
 	// +kubebuilder:validation:Required
 	Database DatabaseConfig `json:"database"`

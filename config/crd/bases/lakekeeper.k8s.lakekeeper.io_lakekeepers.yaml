@@ -784,6 +784,16 @@ spec:
                         type: object
                     type: object
                 type: object
+              serviceAccountName:
+                description: |-
+                  ServiceAccountName sets the Kubernetes ServiceAccount that the
+                  Lakekeeper pods and the database migration Job run under. When empty,
+                  the namespace's "default" ServiceAccount is used. Set this to bind the
+                  workload to a specific identity — e.g. an EKS Pod Identity / IRSA role
+                  granting access to the warehouse object store — so a single shared
+                  namespace can host per-tenant Lakekeepers with isolated cloud identities.
+                minLength: 1
+                type: string
               ssl:
                 description: SSL configures TLS/SSL certificates for the server.
                 properties:
