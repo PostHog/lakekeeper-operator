@@ -464,6 +464,29 @@ spec:
                 description: Image specifies the Lakekeeper container image.
                 minLength: 1
                 type: string
+              podMetadata:
+                description: |-
+                  PodMetadata holds extra labels and annotations to attach to the
+                  Lakekeeper pods (the Deployment's pod template). Its main use is
+                  Prometheus scrape annotations (prometheus.io/scrape, prometheus.io/port,
+                  prometheus.io/path) for clusters that discover targets by pod annotation
+                  rather than a ServiceMonitor. Keys are merged on top of the operator's
+                  own pod labels; on a label-key collision the operator's value wins, so a
+                  caller cannot break the Deployment's selector labels.
+                properties:
+                  annotations:
+                    additionalProperties:
+                      type: string
+                    description: Annotations to add to the Lakekeeper pods.
+                    type: object
+                  labels:
+                    additionalProperties:
+                      type: string
+                    description: |-
+                      Labels to add to the Lakekeeper pods. The operator's own pod labels take
+                      precedence on key collisions so the Deployment selector stays intact.
+                    type: object
+                type: object
               replicas:
                 default: 1
                 description: Replicas is the number of Lakekeeper pods to run.
