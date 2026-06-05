@@ -448,6 +448,12 @@ func (r *LakekeeperReconciler) reconcileDeployment(ctx context.Context, lk *lake
 			replicas = lk.Spec.Replicas
 		}
 
+		// Pod template metadata: start from any caller-supplied podMetadata,
+		// then overlay the operator's own labels so the selector labels always
+		// win on a key collision (the Selector below keeps using `labels`, so a
+		// caller's extra labels never affect pod selection).
+		podLabels, podAnnotations := r.getPodMetadata(lk, labels)
+
 		deployment.Spec = appsv1.DeploymentSpec{
 			Replicas: replicas,
 			Selector: &metav1.LabelSelector{
@@ -455,7 +461,8 @@ func (r *LakekeeperReconciler) reconcileDeployment(ctx context.Context, lk *lake
 			},
 			Template: corev1.PodTemplateSpec{
 				ObjectMeta: metav1.ObjectMeta{
-					Labels: labels,
+					Labels:      podLabels,
+					Annotations: podAnnotations,
 				},
 				Spec: corev1.PodSpec{
 					// Empty falls back to the namespace "default" SA (standard
@@ -838,6 +845,34 @@ func (r *LakekeeperReconciler) getLabels(lk *lakekeeperv1alpha1.Lakekeeper) map[
 		"app.kubernetes.io/instance":   lk.Name,
 		"app.kubernetes.io/managed-by": "lakekeeper-operator",
 	}
+}
+
+// getPodMetadata returns the labels and annotations for the Lakekeeper pod
+// template. ownerLabels are the operator's own labels (from getLabels); they
+// are layered last so they win on any collision with caller-supplied
+// spec.podMetadata.labels — this keeps the Deployment selector labels intact.
+// Returns a nil annotations map when no podMetadata annotations are set, so the
+// pod template stays byte-identical to the pre-podMetadata output (avoids
+// spurious CreateOrUpdate churn on existing Deployments).
+func (r *LakekeeperReconciler) getPodMetadata(lk *lakekeeperv1alpha1.Lakekeeper, ownerLabels map[string]string) (map[string]string, map[string]string) {
+	labels := make(map[string]string, len(ownerLabels))
+	if lk.Spec.PodMetadata != nil {
+		for k, v := range lk.Spec.PodMetadata.Labels {
+			labels[k] = v
+		}
+	}
+	for k, v := range ownerLabels {
+		labels[k] = v
+	}
+
+	var annotations map[string]string
+	if lk.Spec.PodMetadata != nil && len(lk.Spec.PodMetadata.Annotations) > 0 {
+		annotations = make(map[string]string, len(lk.Spec.PodMetadata.Annotations))
+		for k, v := range lk.Spec.PodMetadata.Annotations {
+			annotations[k] = v
+		}
+	}
+	return labels, annotations
 }
 
 // getListenPort returns the configured listen port or default

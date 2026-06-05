@@ -130,6 +130,29 @@ type LakekeeperSpec struct {
 	// Bootstrap configures automatic server initialization.
 	// +optional
 	Bootstrap *BootstrapConfig `json:"bootstrap,omitempty"`
+
+	// PodMetadata holds extra labels and annotations to attach to the
+	// Lakekeeper pods (the Deployment's pod template). Its main use is
+	// Prometheus scrape annotations (prometheus.io/scrape, prometheus.io/port,
+	// prometheus.io/path) for clusters that discover targets by pod annotation
+	// rather than a ServiceMonitor. Keys are merged on top of the operator's
+	// own pod labels; on a label-key collision the operator's value wins, so a
+	// caller cannot break the Deployment's selector labels.
+	// +optional
+	PodMetadata *PodMetadata `json:"podMetadata,omitempty"`
+}
+
+// PodMetadata is a subset of standard Kubernetes object metadata that callers
+// can attach to the Lakekeeper pods.
+type PodMetadata struct {
+	// Labels to add to the Lakekeeper pods. The operator's own pod labels take
+	// precedence on key collisions so the Deployment selector stays intact.
+	// +optional
+	Labels map[string]string `json:"labels,omitempty"`
+
+	// Annotations to add to the Lakekeeper pods.
+	// +optional
+	Annotations map[string]string `json:"annotations,omitempty"`
 }
 
 // DatabaseConfig configures the database connection.
